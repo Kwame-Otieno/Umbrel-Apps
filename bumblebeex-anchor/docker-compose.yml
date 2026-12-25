@@ -9,5 +9,7 @@ services:
   anchor:
     image: ghcr.io/zhfahim/anchor:0.18.1
     restart: unless-stopped
+    ports:
+      - "3001:3000"
     volumes:
       - ${APP_DATA_DIR}/data:/data

@@ -11,6 +11,13 @@ It uses Anchor's public GHCR image when the matching upstream tag is available;
 otherwise, it builds the upstream Dockerfile and publishes the image to this
 repository owner's GHCR.
 
+## Connect the Anchor mobile app
+
+In the Anchor mobile app, use `http://<umbrel-ip>:3001` as the server URL
+(for example, `http://192.168.100.65:3001`). This direct LAN port bypasses
+Umbrel's web authentication proxy; Anchor's own sign-in still applies. Keep
+this port on a trusted network and do not expose it directly to the internet.
+
 ## Adding another app
 
 1. Create a folder whose name starts with the store ID, `bumblebeex-`.
