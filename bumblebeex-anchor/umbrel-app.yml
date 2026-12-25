@@ -1,0 +1,19 @@
+manifestVersion: 1
+id: bumblebeex-anchor
+name: Anchor
+tagline: Private notes, synced easily
+icon: https://raw.githubusercontent.com/ZhFahim/anchor/main/web/public/icons/anchor_icon.png
+category: Productivity
+version: "0.18.1"
+port: 3000
+description: >-
+  An offline-first, self-hosted note-taking app for creating, organizing, and
+  syncing private notes across your devices.
+developer: ZhFahim
+website: https://github.com/ZhFahim/anchor
+repo: https://github.com/ZhFahim/anchor
+support: https://github.com/ZhFahim/anchor/issues
+releaseNotes: "Initial release based on upstream Anchor v0.18.1."
+path: ""
+defaultUsername: ""
+defaultPassword: ""

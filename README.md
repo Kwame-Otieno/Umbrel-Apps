@@ -1,17 +1,26 @@
-## Umbrel Community App Store Template
+# Bumblebeex Community App Store
 
-This repository is a template to create an Umbrel Community App Store. These additional app stores allow developers to distribute applications without submitting to the [Official Umbrel App Store](https://github.com/getumbrel/umbrel-apps).
+Add this repository to umbrelOS from **App Store → ⋯ → Community App Stores**:
 
-## How to use:
+`https://github.com/Kwame-Otieno/Umbrel-Apps`
 
-1. Start by clicking the "Use this template" button located above.
-2. Assign an ID and name to your app store within the `umbrel-app-store.yml` file. This file specifies two important attributes:
-    - `id` - Acts as a unique prefix for every app within your Community App Store. You must start your application's ID with your app store's ID. For instance, in this template, the app store ID is `sparkles`, and there's an app named `hello world`. Consequently, the app's ID should be: `sparkles-hello-world`.
-    - `name` - This is the name of the Community App Store displayed in the umbrelOS UI.
-3. Change the name of the `sparkles-hello-world` folder to match your app's ID. The app ID is for you to decide. For example, if your app store ID is `whistles`, and your app is named My Video Downloader, you could set its app ID to `whistles-my-video-downloader`, and rename the folder accordingly.
-4. Next, enter your app's listing details in the `whistles-my-video-downloader/umbrel-app.yml`. These are displayed in the umbrelOS UI.
-5. Include the necessary Docker services in `whistles-my-video-downloader/docker-compose.yml`.
-6. That's it! Your Community App Store, featuring your unique app, is now set up and ready to go. To use your Community App Store, you can add its GitHub url the umbrelOS user interface as shown in the following demo:
+This store currently includes [Anchor](https://github.com/ZhFahim/anchor), an
+offline-first, self-hosted note-taking app. Its updater checks for new upstream
+releases daily and can also be run manually from the repository's Actions tab.
+It uses Anchor's public GHCR image when the matching upstream tag is available;
+otherwise, it builds the upstream Dockerfile and publishes the image to this
+repository owner's GHCR.
 
+## Adding another app
 
-https://user-images.githubusercontent.com/10330103/197889452-e5cd7e96-3233-4a09-b475-94b754adc7a3.mp4
+1. Create a folder whose name starts with the store ID, `bumblebeex-`.
+2. Add `umbrel-app.yml` with the same prefixed `id` and the app's Umbrel
+   metadata.
+3. Add `docker-compose.yml` with the app's services, storage, and Umbrel
+   `app_proxy` configuration as required.
+4. Add an updater job or entry to `.github/workflows/update-apps.yml` for that
+   app's upstream repository, version detection, and image handling.
+
+If the updater builds an image from source, set its GHCR package visibility to
+**Public** so umbrelOS can pull it without authentication. The currently used
+upstream Anchor package is already public.

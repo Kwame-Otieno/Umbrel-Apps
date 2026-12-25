@@ -1,0 +1,13 @@
+version: "3.7"
+
+services:
+  app_proxy:
+    environment:
+      APP_HOST: bumblebeex-anchor_anchor_1
+      APP_PORT: 3000
+
+  anchor:
+    image: ghcr.io/zhfahim/anchor:0.18.1
+    restart: unless-stopped
+    volumes:
+      - ${APP_DATA_DIR}/data:/data
