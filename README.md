@@ -5,11 +5,11 @@ Add this repository to umbrelOS from **App Store → ⋯ → Community App Store
 `https://github.com/Kwame-Otieno/Umbrel-Apps`
 
 This store currently includes [Anchor](https://github.com/ZhFahim/anchor), an
-offline-first, self-hosted note-taking app. Its updater checks for new upstream
-releases daily and can also be run manually from the repository's Actions tab.
-It uses Anchor's public GHCR image when the matching upstream tag is available;
-otherwise, it builds the upstream Dockerfile and publishes the image to this
-repository owner's GHCR.
+offline-first, self-hosted note-taking app. The updater checks every app
+registered in `apps.json` for upstream releases daily and can also be run
+manually from the repository's Actions tab. For each app, it uses a matching
+public upstream image when available; otherwise, it builds the configured
+upstream Dockerfile and publishes the image to this repository owner's GHCR.
 
 ## Connect the Anchor mobile app
 
@@ -25,8 +25,9 @@ this port on a trusted network and do not expose it directly to the internet.
    metadata.
 3. Add `docker-compose.yml` with the app's services, storage, and Umbrel
    `app_proxy` configuration as required.
-4. Add an updater job or entry to `.github/workflows/update-apps.yml` for that
-   app's upstream repository, version detection, and image handling.
+4. Add an entry to `apps.json` for the upstream repository, manifest and
+   Compose paths, service name, image source, and build settings. The generic
+   updater will include it automatically; see [`APP-UPDATES.md`](APP-UPDATES.md).
 
 If the updater builds an image from source, set its GHCR package visibility to
 **Public** so umbrelOS can pull it without authentication. The currently used

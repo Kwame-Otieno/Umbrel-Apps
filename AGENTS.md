@@ -2,8 +2,8 @@
 
 Use these instructions for any upstream application added to the Bumblebeex
 Umbrel Community App Store. Each app needs its own reviewed manifest, Compose
-configuration, image source, and update automation; do not assume another
-app's settings will work for it.
+configuration, and image source; do not assume another app's settings will work
+for it.
 
 ## Inspect the upstream project
 
@@ -21,6 +21,8 @@ essential deployment detail cannot be established safely.
 
 - Create a folder named `bumblebeex-<slug>` and set the matching
   `umbrel-app.yml` ID to `bumblebeex-<slug>`. Check that both are unique.
+- Add the app's upstream/image/build configuration to `apps.json` so the
+  generic updater includes it; see [`APP-UPDATES.md`](APP-UPDATES.md).
 - Populate `manifestVersion`, name, tagline, description, developer, website,
   repository, support, category, release notes, version, port, path, and any
   required gallery/default credential fields. Use the upstream release version
@@ -49,22 +51,9 @@ essential deployment detail cannot be established safely.
    Never print, paste into files, or commit credentials.
 5. Make any store-owned GHCR package **Public** so umbrelOS can pull without
    authentication. `packages: write` does not change package visibility.
-6. Update the app's Compose image, manifest `version`, and `releaseNotes`
-   together. Keep app and image versions aligned.
+6. Set the initial Compose image, manifest `version`, and `releaseNotes` to the
+   same release.
 
-## Keep updates app-specific
-
-`.github/workflows/update-apps.yml` currently updates **Anchor only**. Adding
-another app does not automatically enroll it. Add a job/registry entry and
-version/image handling for that upstream, or refactor the workflow into a
-generic updater before relying on automatic updates.
-
-An updater should check the latest release, fall back to tags and then the
-default-branch SHA if needed, compare versions, prefer an available upstream
-image, and build/publish only when necessary. Give it `contents: write` if it
-commits manifest changes and `packages: write` if it publishes GHCR images.
-Commit and push to the default branch only when the user has authorized
-publishing.
 
 ## Validate and hand off
 

@@ -1,0 +1,23 @@
+{
+  "apps": [
+    {
+      "id": "bumblebeex-anchor",
+      "upstream": "ZhFahim/anchor",
+      "manifest": "bumblebeex-anchor/umbrel-app.yml",
+      "compose": "bumblebeex-anchor/docker-compose.yml",
+      "service": "anchor",
+      "version_pattern": "^v?(?P<version>\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?)$",
+      "upstream_image": "ghcr.io/zhfahim/anchor:{version}",
+      "publish_image": "ghcr.io/{owner}/anchor:{version}",
+      "publish_latest": true,
+      "build": {
+        "context": ".",
+        "dockerfile": "Dockerfile",
+        "platforms": [
+          "linux/amd64",
+          "linux/arm64"
+        ]
+      }
+    }
+  ]
+}

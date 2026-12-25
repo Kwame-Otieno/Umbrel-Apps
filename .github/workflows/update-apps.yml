@@ -9,8 +9,12 @@ permissions:
   contents: write
   packages: write
 
+concurrency:
+  group: update-apps
+  cancel-in-progress: false
+
 jobs:
-  update-anchor:
+  update-apps:
     runs-on: ubuntu-latest
     steps:
       - name: Resolve default branch
@@ -26,188 +30,36 @@ jobs:
         with:
           ref: ${{ steps.default.outputs.branch }}
 
-      - name: Find the latest upstream version
-        id: upstream
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const owner = "ZhFahim";
-            const repo = "anchor";
-            const compare = (left, right) => {
-              const parse = (value) => {
-                const match = value.replace(/^v/, "").match(/^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+.*)?$/);
-                if (!match) return null;
-                return { numbers: match.slice(1, 4).map(Number), prerelease: match[4]?.split(".") ?? [] };
-              };
-              const a = parse(left);
-              const b = parse(right);
-              if (!a || !b) return null;
-              for (let i = 0; i < 3; i++) {
-                if (a.numbers[i] !== b.numbers[i]) return a.numbers[i] > b.numbers[i] ? 1 : -1;
-              }
-              if (!a.prerelease.length || !b.prerelease.length) {
-                return a.prerelease.length === b.prerelease.length ? 0 : a.prerelease.length ? -1 : 1;
-              }
-              for (let i = 0; i < Math.max(a.prerelease.length, b.prerelease.length); i++) {
-                if (a.prerelease[i] === undefined) return -1;
-                if (b.prerelease[i] === undefined) return 1;
-                if (a.prerelease[i] === b.prerelease[i]) continue;
-                const aNumeric = /^\d+$/.test(a.prerelease[i]);
-                const bNumeric = /^\d+$/.test(b.prerelease[i]);
-                if (aNumeric && bNumeric) return Number(a.prerelease[i]) > Number(b.prerelease[i]) ? 1 : -1;
-                if (aNumeric !== bNumeric) return aNumeric ? -1 : 1;
-                return a.prerelease[i] > b.prerelease[i] ? 1 : -1;
-              }
-              return 0;
-            };
-
-            let ref;
-            let version;
-            let fromSha = false;
-            try {
-              const { data } = await github.rest.repos.getLatestRelease({ owner, repo });
-              ref = data.tag_name;
-              version = ref.replace(/^v/, "");
-            } catch (error) {
-              if (error.status !== 404) throw error;
-              const { data: tags } = await github.rest.repos.listTags({ owner, repo, per_page: 100 });
-              const validTags = tags
-                .map(({ name }) => ({ ref: name, version: name.replace(/^v/, "") }))
-                .filter(({ version }) => compare(version, version) !== null)
-                .sort((a, b) => compare(b.version, a.version));
-              if (validTags.length) {
-                ({ ref, version } = validTags[0]);
-              } else {
-                const repository = await github.rest.repos.get({ owner, repo });
-                const { data: branch } = await github.rest.repos.getBranch({
-                  owner,
-                  repo,
-                  branch: repository.data.default_branch,
-                });
-                ref = branch.commit.sha;
-                version = `0.0.0-sha.${ref.slice(0, 12)}`;
-                fromSha = true;
-              }
-            }
-
-            const fs = require("fs");
-            const manifest = fs.readFileSync("bumblebeex-anchor/umbrel-app.yml", "utf8");
-            const current = manifest.match(/^version:\s*["']?([^"'\s]+)["']?/m)?.[1];
-            if (!current) throw new Error("Could not read the current app version.");
-            const ordering = compare(version, current);
-            const shouldUpdate = fromSha ? version !== current : ordering === null || ordering > 0;
-
-            core.setOutput("ref", ref);
-            core.setOutput("version", version);
-            core.setOutput("update", String(shouldUpdate));
-            core.info(`Upstream version: ${version}; current version: ${current}; update: ${shouldUpdate}`);
-
       - name: Set up QEMU
-        if: steps.upstream.outputs.update == 'true'
         uses: docker/setup-qemu-action@v3
 
       - name: Set up Docker Buildx
-        if: steps.upstream.outputs.update == 'true'
         uses: docker/setup-buildx-action@v3
 
-      - name: Check for an upstream image
-        id: image
-        if: steps.upstream.outputs.update == 'true'
-        env:
-          VERSION: ${{ steps.upstream.outputs.version }}
-        run: |
-          if docker buildx imagetools inspect "ghcr.io/zhfahim/anchor:${VERSION}" >/dev/null 2>&1; then
-            echo "image=ghcr.io/zhfahim/anchor:${VERSION}" >> "$GITHUB_OUTPUT"
-            echo "build=false" >> "$GITHUB_OUTPUT"
-          else
-            image_owner="$(printf '%s' "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')"
-            echo "image=ghcr.io/${image_owner}/anchor:${VERSION}" >> "$GITHUB_OUTPUT"
-            echo "latest_image=ghcr.io/${image_owner}/anchor:latest" >> "$GITHUB_OUTPUT"
-            echo "build=true" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Check out Anchor source
-        if: steps.image.outputs.build == 'true'
-        uses: actions/checkout@v4
-        with:
-          repository: ZhFahim/anchor
-          ref: ${{ steps.upstream.outputs.ref }}
-          path: anchor-source
-
       - name: Log in to GHCR
-        if: steps.image.outputs.build == 'true'
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build and publish Anchor
-        if: steps.image.outputs.build == 'true'
-        uses: docker/build-push-action@v6
-        with:
-          context: anchor-source
-          file: anchor-source/Dockerfile
-          push: true
-          platforms: linux/amd64,linux/arm64
-          tags: |
-            ${{ steps.image.outputs.image }}
-            ${{ steps.image.outputs.latest_image }}
-
-      - name: Update app metadata and image
-        if: steps.upstream.outputs.update == 'true'
+      - name: Test and update registered apps
         env:
-          VERSION: ${{ steps.upstream.outputs.version }}
-          IMAGE: ${{ steps.image.outputs.image }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY_OWNER: ${{ github.repository_owner }}
         run: |
-          python3 - <<'PY'
-          import os
-          import re
-          from pathlib import Path
+          python3 -m unittest discover -s tests
+          python3 scripts/update_apps.py
 
-          compose_path = Path("bumblebeex-anchor/docker-compose.yml")
-          compose = compose_path.read_text()
-          compose, compose_changes = re.subn(
-              r"(?m)^(\s*image:\s*).+$",
-              lambda match: f"{match.group(1)}{os.environ['IMAGE']}",
-              compose,
-              count=1,
-          )
-          if compose_changes != 1:
-              raise SystemExit("Could not update the Anchor image in docker-compose.yml.")
-          compose_path.write_text(compose)
-
-          manifest_path = Path("bumblebeex-anchor/umbrel-app.yml")
-          manifest = manifest_path.read_text()
-          manifest, version_changes = re.subn(
-              r'(?m)^version:\s*.*$',
-              f'version: "{os.environ["VERSION"]}"',
-              manifest,
-              count=1,
-          )
-          manifest, notes_changes = re.subn(
-              r"(?m)^releaseNotes:\s*.*$",
-              f'releaseNotes: "Updated to upstream Anchor {os.environ["VERSION"]}."',
-              manifest,
-              count=1,
-          )
-          if version_changes != 1 or notes_changes != 1:
-              raise SystemExit("Could not update the Anchor manifest version and release notes.")
-          manifest_path.write_text(manifest)
-          PY
-
-      - name: Commit and push updates
-        if: steps.upstream.outputs.update == 'true'
+      - name: Commit and push app updates
         env:
-          VERSION: ${{ steps.upstream.outputs.version }}
           DEFAULT_BRANCH: ${{ steps.default.outputs.branch }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add bumblebeex-anchor/docker-compose.yml bumblebeex-anchor/umbrel-app.yml
+          git add --update
           if git diff --cached --quiet; then
-            echo "No app changes to commit."
+            echo "All registered apps are up to date."
             exit 0
           fi
-          git commit -m "chore: update Anchor to ${VERSION}"
+          git diff --cached --check
+          git commit -m "chore: update apps from upstream releases"
           git push origin "HEAD:${DEFAULT_BRANCH}"
