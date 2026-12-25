@@ -13,6 +13,11 @@ developer: ZhFahim
 website: https://github.com/ZhFahim/anchor
 repo: https://github.com/ZhFahim/anchor
 support: https://github.com/ZhFahim/anchor/issues
+gallery:
+  - https://raw.githubusercontent.com/ZhFahim/anchor/main/.github/assets/screenshot-web-light.png
+  - https://raw.githubusercontent.com/ZhFahim/anchor/main/.github/assets/screenshot-web-dark.png
+  - https://raw.githubusercontent.com/ZhFahim/anchor/main/.github/assets/screenshot-mobile-light.png
+  - https://raw.githubusercontent.com/ZhFahim/anchor/main/.github/assets/screenshot-mobile-dark.png
 releaseNotes: "Initial release based on upstream Anchor v0.18.1."
 path: ""
 defaultUsername: ""
